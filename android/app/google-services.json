@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "946047669599",
+    "project_id": "poc-fastlane-a334c",
+    "storage_bucket": "poc-fastlane-a334c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:946047669599:android:7c147822943f9f6905d2ea",
+        "android_client_info": {
+          "package_name": "fr.ippon.fastlane_ci_cd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_AwutDci3nx9IPe847CF1pY5q6Ryl8sE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

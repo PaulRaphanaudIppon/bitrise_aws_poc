@@ -2,15 +2,64 @@
 
 A new Flutter project.
 
-## Getting Started
+## Fastlane installation
 
-This project is a starting point for a Flutter application.
+```
+gem install bundler
+```
 
-A few resources to get you started if this is your first Flutter project:
+Add Gemfile at project root :
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```
+bundle install
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Fastlane set up
+
+- Create a fastlane folder
+- Create a Fastfile with all lanes, in fastlane folder
+- (Create an Appfile in the same folder for ids (Apple ID + bundle ID) ?)
+
+## Setup Firebase App Distribution
+
+Create project on Firebase console
+
+Setup project :
+- firebase login
+- dart pub global activate flutterfire_cli
+- flutterfire configure (--project=golf-by-ippon-dev --> used to link to existing project)
+- flutter pub add firebase_core
+- flutterfire configure (to check if already configurated)
+- Add following code in main.dart :
+    ```dart
+    WidgetsFlutterBinding.ensureInitialized();
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    ```
+- Add library on fastlane by runing this command at project root :
+    ```
+    fastlane add_plugin firebase_app_distribution
+    ```
+    (if it says : Should fastlane modify the Gemfile at path '/Users/aymeric/Projects/fastlane-ci-cd/Gemfile' for you? --> yes)
+
+
+## How to use lanes
+
+Launch lane :
+
+```
+bundle exec fastlane {{lane}}
+```
+
+Launch lane on a specific platform :
+
+```
+bundle exec fastlane android build --env {{dev}}
+bundle exec fastlane ios build --env {{dev}}
+```
+
+## iOS doc
+
+Flavors : https://docs.flutter.dev/deployment/flavors-ios
+
+
+## .env example
