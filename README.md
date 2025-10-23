@@ -61,5 +61,39 @@ bundle exec fastlane ios build --env {{dev}}
 
 Flavors : https://docs.flutter.dev/deployment/flavors-ios
 
+# Signing
+
+- Create Bundle Identifier (for example: fr.ippon.fastlane-ci-cd) at https://developer.apple.com/account/resources/identifiers/list
+- Create app on App Store Connect using Bundle Identifier
+- Get Distribution Certificate (double click on it to install on Mac)
+- For a Flutter project :
+    - Create an export_options_{env}.plist file for each environment :
+    ```plist
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+            <key>method</key>
+            <string>app-store</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>provisioningProfiles</key>
+            <dict>
+                <key>fr.ippon.fastlane-ci-cd</key>
+                <string>Fastlane CI CD (fr.ippon.fastlane-ci-cd)</string>
+            </dict>
+            <key>teamID</key>
+            <string>254M6TE7EY</string>
+        </dict>
+        </plist>
+    ```
+
 
 ## .env example
+```
+FLAVOR=dev
+SCHEME=dev
+
+FIREBASE_APP_ANDROID={android_app_id} --> to find on Firebase console
+FIREBASE_APP_IOS={ios_app_id} --> to find on Firebase console
+```

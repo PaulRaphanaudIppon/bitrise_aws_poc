@@ -1,5 +1,7 @@
 fastlane_require 'dotenv'
 
+# Load secrets file
+# Not necessary for .env.{env} files as they are loaded with --env flag from bundle exec fastlane {lane} --env {env} command
 before_all do
   secretFile = '.env.secret'
 
@@ -13,6 +15,10 @@ end
 # Define where to launch given lane (&block)
 def in_project_root(&block)
     Dir.chdir(File.expand_path("..", __dir__), &block)
+end
+
+lane :test do
+    puts "#{ENV['FLAVOR']}"
 end
 
 # Clean project, get dependancies, analyze code and launch tests
@@ -30,18 +36,26 @@ default_platform(:android)
 platform :android do
     desc "Build APK (Android)"
     lane :build do
+        flavor = ENV['FLAVOR']
+
         prepare_and_check
-        sh("flutter build apk --flavor #{ENV['FLAVOR']}")
+
+        sh("flutter build apk --flavor #{flavor}")
     end
 
     desc "Deploy Android"
     lane :deploy do
+        flavor = ENV['FLAVOR']
+        firebase_android = ENV['FIREBASE_APP_ANDROID']
+        firebase_cli_token = ENV['FIREBASE_CLI_TOKEN']
+
         build
+
         firebase_app_distribution(
-            app: ENV['FIREBASE_APP_ANDROID'],
+            app: firebase_android,
             android_artifact_type: 'APK',
-            android_artifact_path: "./build/app/outputs/flutter-apk/app-#{ENV['FLAVOR']}-release.apk",
-            firebase_cli_token: ENV['FIREBASE_CLI_TOKEN']
+            android_artifact_path: "./build/app/outputs/flutter-apk/app-#{flavor}-release.apk",
+            firebase_cli_token: firebase_cli_token
         )
     end
 end
@@ -52,50 +66,35 @@ platform :ios do
         flavor = ENV['FLAVOR']
         scheme = ENV['SCHEME']
 
-        # prepare_and_check
+        prepare_and_check
 
-        # Clean SPM cache + DerivedData
-        # sh("rm -rf ~/Library/Caches/org.swift.swiftpm")
-        # sh ("rm -rf ~/Library/Developer/Xcode/DerivedData")
-
-        # Flutter to iOS step
-        # sh("flutter build ios --release --flavor #{flavor} --no-codesign")
-
-        # Resolve SPM dependancies
-        # sh("xcodebuild -resolvePackageDependencies -workspace ../ios/Runner.xcworkspace -scheme #{scheme}")
-
-        # sh("rm -rf ~/Library/Developer/Xcode/DerivedData")
-        # sh("flutter clean")
-
-        # Flutter build pour générer les fichiers iOS
+        # Flutter build to prepare iOS files
         sh("flutter build ios --release --flavor #{flavor} --no-codesign")
 
-        # Installation des pods (CocoaPods)
-        sh("cd ../ios && pod install --repo-update && cd ../fastlane")
-
-        # Build with sources previously generated
+        # Build with previously generated files
         gym(
-            configuration: scheme,
             workspace: "./ios/Runner.xcworkspace",
+            configuration: "Release",
             scheme: scheme,
+            export_method: "app-store",
+            export_options: "./ios/export_options_#{flavor}.plist",
             output_name: "app-#{flavor}-release.ipa",
             output_directory: "./build/ios/ipa",
-            export_method: "app-store",
-            xcargs: "ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=15.0",
-            clean: true,
-            # Mandatory for Flutter x SPM
-            # xcargs: "IPHONEOS_DEPLOYMENT_TARGET=15.0",
-            # xcargs: "ARCHS=arm64",
         )
     end
 
     desc "Deploy iOS"
     lane :deploy do
+        flavor = ENV['FLAVOR']
+        firebase_ios = ENV['FIREBASE_APP_IOS']
+        firebase_cli_token = ENV['FIREBASE_CLI_TOKEN']
+
         build
+
         firebase_app_distribution(
-            app: ENV['FIREBASE_APP_IOS'],
+            app: firebase_ios,
             ipa_path: "build/ios/ipa/app-#{flavor}-release.ipa",
-            firebase_cli_token: ENV['FIREBASE_CLI_TOKEN']
+            firebase_cli_token: firebase_cli_token
         )
     end
 end
