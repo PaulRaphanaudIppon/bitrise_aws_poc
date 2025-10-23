@@ -10,15 +10,13 @@ before_all do
   end
 
   Dotenv.overload secretFile
+  
+  UI.message("✅ Secrets loaded !")
 end
 
 # Define where to launch given lane (&block)
 def in_project_root(&block)
     Dir.chdir(File.expand_path("..", __dir__), &block)
-end
-
-lane :test do
-    puts "#{ENV['FLAVOR']}"
 end
 
 # Clean project, get dependancies, analyze code and launch tests
@@ -28,6 +26,8 @@ def prepare_and_check
         sh("flutter pub get")
         sh("flutter analyze")
         sh("flutter test --no-pub")
+
+        UI.message("✅ Preparation step done with success !")
     end
 end
 
@@ -41,10 +41,12 @@ platform :android do
         prepare_and_check
 
         sh("flutter build apk --flavor #{flavor}")
+
+        UI.message("✅ Successfuly built APK !")
     end
 
     desc "Deploy Android"
-    lane :deploy do
+    lane :deploy_to_app_distrib do
         flavor = ENV['FLAVOR']
         firebase_android = ENV['FIREBASE_APP_ANDROID']
         firebase_cli_token = ENV['FIREBASE_CLI_TOKEN']
@@ -57,6 +59,8 @@ platform :android do
             android_artifact_path: "./build/app/outputs/flutter-apk/app-#{flavor}-release.apk",
             firebase_cli_token: firebase_cli_token
         )
+
+        UI.message("✅ Successfuly deployed APK on Firebase app distribution !")
     end
 end
 
@@ -81,10 +85,12 @@ platform :ios do
             output_name: "app-#{flavor}-release.ipa",
             output_directory: "./build/ios/ipa",
         )
+
+        UI.message("✅ Successfuly built IPA !")
     end
 
     desc "Deploy iOS"
-    lane :deploy do
+    lane :deploy_to_app_distrib do
         flavor = ENV['FLAVOR']
         firebase_ios = ENV['FIREBASE_APP_IOS']
         firebase_cli_token = ENV['FIREBASE_CLI_TOKEN']
@@ -96,5 +102,7 @@ platform :ios do
             ipa_path: "build/ios/ipa/app-#{flavor}-release.ipa",
             firebase_cli_token: firebase_cli_token
         )
+
+        UI.message("✅ Successfuly deployed IPA on Firebase app distribution !")
     end
 end
