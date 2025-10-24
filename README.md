@@ -14,6 +14,12 @@ Add Gemfile at project root :
 bundle install
 ```
 
+Update dependancies :
+
+```
+bundle update
+```
+
 ## Fastlane set up
 
 - Create a fastlane folder
@@ -96,4 +102,9 @@ SCHEME=dev
 
 FIREBASE_APP_ANDROID={android_app_id} --> to find on Firebase console
 FIREBASE_APP_IOS={ios_app_id} --> to find on Firebase console
+```
+
+## .env.secret example
+```
+FIREBASE_CLI_TOKEN=...
 ```
