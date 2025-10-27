@@ -33,82 +33,72 @@ end
 
 default_platform(:android)
 
-platform :android do
-    def compute_next_android_version(version, bump)
-        firebase_android = ENV['FIREBASE_APP_ANDROID']
-        default_build_name = "1.0.0"
+def compute_next_version(version, bump, latest_build_number, latest_version)
+    default_version = "1.0.0"
+    build_number = latest_build_number ? latest_build_number + 1 : 1
 
-        latest = firebase_app_distribution_get_latest_release(
-            app: firebase_android
-        ) rescue nil
-
-        build_number = if latest && latest[:buildVersion]
-            latest[:buildVersion].to_i + 1
-        else
-            1
-        end
-
-        if version
-            UI.success("✅ Next build will be #{version}+#{build_number}")
-            return version, build_number
-        end
-
-        firebase_version = latest && latest[:displayVersion] ? latest[:displayVersion] : nil
-
-        base_version = firebase_version || default_build_name
-
-        unless base_version =~ /^\d+\.\d+\.\d+$/
-            UI.important("⚠️ '#{base_version}' is not valid. Using default value : #{default_build_name}")
-            base_version = default_build_name
-        end
-
-        major, minor, patch = base_version.split('.').map(&:to_i)
-
-        bump = (bump || "patch").downcase
-
-        case bump
-        when "major"
-            major += 1
-            minor = 0
-            patch = 0
-        when "minor"
-            minor += 1
-            patch = 0
-        else
-            patch += 1
-        end
-
-        build_name = "#{major}.#{minor}.#{patch}"
-
-        UI.success("✅ Next build will be #{build_name}+#{build_number}")
-
-        return build_name, build_number
+    if version
+        UI.success("✅ Next build will be #{version}+#{build_number}")
+        return version, build_number
     end
 
+    base_version = latest_version || default_version
 
+    unless base_version =~ /^\d+\.\d+\.\d+$/
+        UI.important("⚠️ '#{base_version}' is not valid. Using default value : #{default_version}")
+        base_version = default_version
+    end
 
+    major, minor, patch = base_version.split('.').map(&:to_i)
 
+    bump = (bump || "patch").downcase
+
+    case bump
+    when "major"
+        major += 1
+        minor = 0
+        patch = 0
+    when "minor"
+        minor += 1
+        patch = 0
+    else
+        patch += 1
+    end
+
+    build_version = "#{major}.#{minor}.#{patch}"
+
+    UI.success("✅ Next build will be #{build_version}+#{build_number}")
+
+    return build_version, build_number
+end
+
+platform :android do
     def build_android(version, bump)
         flavor = ENV['FLAVOR']
+        firebase_android = ENV['FIREBASE_APP_ANDROID']
 
         prepare_and_check
 
-        build_name, build_number = compute_next_android_version(version, bump)
+        latest_release = firebase_app_distribution_get_latest_release(
+            app: firebase_android
+        ) rescue nil
+
+        latest_build_number = latest_release && latest_release[:buildVersion] ? latest_release[:buildVersion].to_i : 1
+
+        latest_version = latest_release && latest_release[:displayVersion] ? latest_release[:displayVersion] : nil
+
+        build_name, build_number = compute_next_version(version, bump, latest_build_number, latest_version)
 
         sh("flutter build apk --flavor #{flavor} --build-name=#{build_name} --build-number=#{build_number}")
 
         UI.message("✅ Successfuly built APK !")
     end
 
-    lane :deploy_to_app_distrib do |options|
+    def deploy_android_to_app_distrib(version, bump)
         flavor = ENV['FLAVOR']
         firebase_android = ENV['FIREBASE_APP_ANDROID']
         firebase_cli_token = ENV['FIREBASE_CLI_TOKEN']
 
-        # Give specific version OR tell which type of update it is
-        version = options[:version]
-        # Three options (patch, minor, major)
-        bump = options[:bump]
         build_android(version, bump)
 
         firebase_app_distribution(
@@ -120,47 +110,38 @@ platform :android do
 
         UI.message("✅ Successfuly deployed APK on Firebase app distribution !")
     end
+
+    lane :deploy do |options|
+        target = options[:target]
+        version = options[:version] # Give specific version
+        bump = options[:bump] # Or tell which type of update it is (patch, minor, major)
+
+        deploy_android_to_app_distrib(version, bump)
+    end
 end
 
 platform :ios do
-    def update_ios_version(version, bump)
-        firebase_ios = ENV['FIREBASE_APP_IOS']
+    def update_ios_version(version, bump, latest_build_number, latest_version)
+        build_version, build_number = compute_next_version(version, bump, latest_build_number, latest_version)
 
-        latest_release = firebase_app_distribution_get_latest_release(
-            app: firebase_ios
-        )
-
-        build_number = latest_release[:buildVersion].to_i + 1
         increment_build_number(
             build_number: "#{build_number}",
             xcodeproj: "./ios/Runner.xcodeproj",
         )
 
-        if (version)
-            then increment_version_number(
-                version_number: version,
-                xcodeproj: "./ios/Runner.xcodeproj",
-            )
-
-            else
-                if (!bump) then
-                    bump = "patch"
-                end
-
-                increment_version_number(
-                    bump_type: bump,
-                    xcodeproj: "./ios/Runner.xcodeproj",
-                )
-        end
+        increment_version_number(
+            version_number: build_version,
+            xcodeproj: "./ios/Runner.xcodeproj",
+        )
     end
 
-    def build_ios(version, bump)
+    def build_ios(version, bump, latest_build_number, latest_version)
         flavor = ENV['FLAVOR']
         scheme = ENV['SCHEME']
 
         prepare_and_check
 
-        update_ios_version(version, bump)
+        update_ios_version(version, bump, latest_build_number, latest_version)
 
         # Flutter build to prepare iOS files
         sh("flutter build ios --release --flavor #{flavor} --no-codesign")
@@ -179,17 +160,18 @@ platform :ios do
         UI.message("✅ Successfuly built IPA !")
     end
 
-    lane :deploy_to_app_distrib do |options|
+    def deploy_ios_to_app_distrib(version, bump)
         flavor = ENV['FLAVOR']
         firebase_ios = ENV['FIREBASE_APP_IOS']
         firebase_cli_token = ENV['FIREBASE_CLI_TOKEN']
 
-        # Give specific version OR tell which type of update it is
-        version = options[:version]
-        # Three options (patch, minor, major)
-        bump = options[:bump]
+        latest_release = firebase_app_distribution_get_latest_release(
+            app: firebase_ios
+        )
+        latest_build_number = latest_release[:buildVersion].to_i
+        latest_version = latest_release[:displayVersion]
 
-        build_ios(version, bump)
+        build_ios(version, bump, latest_build_number, latest_version)
 
         firebase_app_distribution(
             app: firebase_ios,
@@ -198,5 +180,53 @@ platform :ios do
         )
 
         UI.message("✅ Successfuly deployed IPA on Firebase app distribution !")
+    end
+
+    def deploy_ios_to_app_store_connect(version, bump)
+        flavor = ENV['FLAVOR']
+        app_store_connect_key_id = ENV['APP_STORE_CONNECT_KEY_ID']
+        app_store_connect_issuer_id = ENV['APP_STORE_CONNECT_ISSUER_ID']
+        app_store_connect_key_content = ENV['APP_STORE_CONNECT_KEY_CONTENT']
+
+        app_store_connect_api_key(
+            key_id: app_store_connect_key_id,
+            issuer_id: app_store_connect_issuer_id,
+            key_content: app_store_connect_key_content
+        )
+
+        app_store_build_number(
+            app_identifier: "fr.ippon.fastlane-ci-cd",
+            live: false
+        )
+
+        latest_build_number = lane_context[SharedValues::LATEST_BUILD_NUMBER]
+        latest_version = lane_context[SharedValues::LATEST_VERSION]
+
+        build_ios(version, bump, latest_build_number, latest_version)
+
+        upload_to_testflight(
+            ipa: "build/ios/ipa/app-#{flavor}-release.ipa",
+            skip_waiting_for_build_processing: true,
+            notify_external_testers: false,
+            distribute_external: true,
+            changelog: "No changelog",
+            uses_non_exempt_encryption: true,
+            groups: "Testers"
+        )
+
+        UI.message("✅ Successfuly deployed IPA on App Store Connect !")
+    end
+
+    lane :deploy do |options|
+        target = options[:target]
+        version = options[:version] # Give specific version
+        bump = options[:bump] # Or tell which type of update it is (patch, minor, major)
+
+        case target
+        when "app_distrib"
+            deploy_ios_to_app_distrib(version, bump)
+        else
+            deploy_ios_to_app_store_connect(version, bump)
+        end
     end
 end
