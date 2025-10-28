@@ -50,18 +50,25 @@ Setup project :
 
 ## How to use lanes
 
-Launch lane :
+Launch a lane :
 
 ```
 bundle exec fastlane {{lane}}
 ```
 
-Launch lane on a specific platform :
+Launch a lane for a specific platform :
 
 ```
 bundle exec fastlane android build --env {{dev}}
 bundle exec fastlane ios build --env {{dev}}
 ```
+
+# Available options for deploy lanes
+
+- version : force next version => ex: 1.2.0(2)
+- bump : to tell which type of update it is => major, minor, patch
+- target (only for iOS => app_distrib, app_store_connect)
+
 
 ## iOS doc
 
@@ -102,6 +109,8 @@ SCHEME=dev
 
 FIREBASE_APP_ANDROID={android_app_id} --> to find on Firebase console
 FIREBASE_APP_IOS={ios_app_id} --> to find on Firebase console
+
+APP_STORE_TESTER_GROUP=Testers
 ```
 
 ## .env.secret example

@@ -112,7 +112,6 @@ platform :android do
     end
 
     lane :deploy do |options|
-        target = options[:target]
         version = options[:version] # Give specific version
         bump = options[:bump] # Or tell which type of update it is (patch, minor, major)
 
@@ -133,6 +132,8 @@ platform :ios do
             version_number: build_version,
             xcodeproj: "./ios/Runner.xcodeproj",
         )
+
+        UI.message("✅ Version updated => #{build_version}(#{build_number}) !")
     end
 
     def build_ios(version, bump, latest_build_number, latest_version)
@@ -184,6 +185,7 @@ platform :ios do
 
     def deploy_ios_to_app_store_connect(version, bump)
         flavor = ENV['FLAVOR']
+        tester_group = ENV['APP_STORE_TESTER_GROUP']
         app_store_connect_key_id = ENV['APP_STORE_CONNECT_KEY_ID']
         app_store_connect_issuer_id = ENV['APP_STORE_CONNECT_ISSUER_ID']
         app_store_connect_key_content = ENV['APP_STORE_CONNECT_KEY_CONTENT']
@@ -211,7 +213,7 @@ platform :ios do
             distribute_external: true,
             changelog: "No changelog",
             uses_non_exempt_encryption: true,
-            groups: "Testers"
+            groups: tester_group
         )
 
         UI.message("✅ Successfuly deployed IPA on App Store Connect !")
