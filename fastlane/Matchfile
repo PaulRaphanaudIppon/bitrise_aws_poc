@@ -1,3 +1,7 @@
+# S3 auth: use access keys (not SSO) to avoid "Token is invalid and failed to refresh".
+# Set before running: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and optionally AWS_REGION.
+ENV["AWS_REGION"] = "eu-west-3" if ENV["AWS_REGION"].to_s.empty?
+
 s3_bucket("flutter-match")
 s3_region("eu-west-3")
 

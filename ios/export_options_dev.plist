@@ -4,12 +4,10 @@
 <dict>
     <key>method</key>
     <string>app-store</string>
-    <key>signingStyle</key>
-    <string>automatic</string>
     <key>provisioningProfiles</key>
     <dict>
         <key>fr.ippon.fastlane-ci-cd</key>
-        <string>Fastlane CI CD (fr.ippon.fastlane-ci-cd)</string>
+        <string>match AppStore fr.ippon.fastlane-ci-cd</string>
     </dict>
     <key>teamID</key>
     <string>254M6TE7EY</string>

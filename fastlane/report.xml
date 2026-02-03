@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="fastlane.lanes">
+    
+    
+    
+      
+      <testcase classname="fastlane.lanes" name="00: default_platform" time="0.000186">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="01: app_store_connect_api_key" time="0.002809">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="02: app_store_build_number" time="1.662221">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="03: flutter clean" time="4.470471">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="04: flutter pub get" time="1.09751">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="05: flutter analyze" time="1.527308">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="06: flutter test --no-pub" time="3.745118">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="07: increment_build_number" time="0.419285">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="08: increment_version_number" time="0.131344">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="09: flutter build ios --release --flavor dev --no-codesign" time="19.672351">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="10: gym" time="20.665282">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="11: upload_to_testflight" time="200.76705">
+        
+      </testcase>
+    
+  </testsuite>
+</testsuites>
