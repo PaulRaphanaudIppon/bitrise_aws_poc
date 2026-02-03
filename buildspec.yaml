@@ -2,38 +2,32 @@ version: 0.2
 
 env:
   shell: bash
-  # Définition des variables simples (non secrètes)
   variables:
-    FASTLANE_ENV: "dev"  # Cela dira à Fastlane de charger env.dev
+    FASTLANE_ENV: "dev"
     
   secrets-manager:
-    # Récupération des secrets depuis AWS Secrets Manager
-    # Syntaxe : NOM_VAR_INTERNE: nom-du-secret-aws:cle-json
-    
-    # Secrets Fastlane (env.secret)
+    # --- 1. Variables pour Fastlane (Lues nativement par Ruby) ---
+    # Fastlane utilisera ENV['FLAVOR'], ENV['FIREBASE_CLI_TOKEN'], etc.
     FLAVOR: dev/secret/fastlane:FLAVOR
     SCHEME: dev/secret/fastlane:SCHEME
-
     FIREBASE_APP_ANDROID: dev/secret/fastlane:FIREBASE_APP_ANDROID
     FIREBASE_APP_IOS: dev/secret/fastlane:FIREBASE_APP_IOS
-
     APP_STORE_TESTER_GROUP: dev/secret/fastlane:APP_STORE_TESTER_GROUP
-
     AWS_PROFILE: dev/secret/fastlane:AWS_PROFILE
     AWS_REGION: dev/secret/fastlane:AWS_REGION
     
-
     FIREBASE_CLI_TOKEN: secret/env/fastlane:FIREBASE_CLI_TOKEN
+    
+    # Note: Vérifiez si vous utilisez ces clés iOS pour Android, sinon vous pouvez les retirer de ce buildspec Android
     APP_STORE_CONNECT_KEY_ID: secret/env/fastlane:APP_STORE_CONNECT_KEY_ID
     APP_STORE_CONNECT_ISSUER_ID: secret/env/fastlane:APP_STORE_CONNECT_ISSUER_ID
     APP_STORE_CONNECT_KEY_CONTENT: secret/env/fastlane:APP_STORE_CONNECT_KEY_CONTENT
 
-    # Secrets Signature Android (Keystore physique)
+    # --- 2. Secrets Signature Android ---
     KEYSTORE_B64: prod/android/signing:KEYSTORE_BASE64
     KEYSTORE_PASSWORD: prod/android/signing:KEYSTORE_PASSWORD
     KEY_ALIAS: prod/android/signing:KEY_ALIAS
     KEY_PASSWORD: prod/android/signing:KEY_PASSWORD
-    # Note : Si le mot de passe keystore est le même partout, on peut réutiliser la variable
 
 phases:
   install:
@@ -42,50 +36,32 @@ phases:
       - gem install bundler
       - bundle config set --local path 'vendor/bundle'
       - bundle install --jobs 4 --retry 3
-      # NE METTEZ RIEN D'AUTRE ICI (pas de 'aws codeartifact login')
-
-  pre_build:
-    commands:
-      # ... (votre code pour .env et keystore reste ici) ...
-
-  build:
-    commands:
-      - echo "🔑 Récupération du token CodeArtifact..."
-      # On force la région eu-central-1 car votre domaine est à Francfort
-      - export CODEARTIFACT_AUTH_TOKEN=$(aws codeartifact get-authorization-token --domain ippon-mobile --domain-owner 105580758468 --region eu-central-1 --query authorizationToken --output text)
-      
-      - echo "🚀 Lancement de Fastlane..."
-      # Fastlane va lancer Gradle, qui utilisera la variable $CODEARTIFACT_AUTH_TOKEN
-      - bundle exec fastlane android build_deploy
 
   pre_build:
     commands:
       - echo "🏗️ Préparation de l'environnement..."
-
-      # 1. GÉNÉRATION DU FICHIER env.secret
-      # On recrée le fichier que votre Fastfile attend
-      - echo "MATCH_PASSWORD=$MATCH_PASS" >> fastlane/env.secret
-      - echo "KEYSTORE_PASSWORD=$KEYSTORE_PASS" >> fastlane/env.secret
-      - echo "APP_STORE_CONNECT_API_KEY=$API_KEY_APPLE" >> fastlane/env.secret
       
-      # 2. RECONSTITUTION DU KEYSTORE (.jks)
-      # On transforme le Base64 en fichier binaire
+      # On décode SEULEMENT le keystore physique car Gradle en a besoin sous forme de fichier
+      # Les autres secrets sont déjà en variables d'environnement, Fastlane les trouvera tout seul.
       - echo $KEYSTORE_B64 | base64 --decode > /tmp/upload-keystore.jks
 
   build:
     commands:
+      - echo "🔑 Récupération du token CodeArtifact..."
+      # Récupération du token pour Gradle
+      - export CODEARTIFACT_AUTH_TOKEN=$(aws codeartifact get-authorization-token --domain ippon-mobile --domain-owner 105580758468 --region eu-central-1 --query authorizationToken --output text)
+      
       - echo "🚀 Lancement de Fastlane..."
-      # On lance la lane "android build_deploy" (adaptez le nom selon votre Fastfile)
-      - bundle exec fastlane android build
+      # On lance la lane "build_deploy" (celle définie dans votre dernier Fastfile)
+      - bundle exec fastlane android build_deploy
 
   post_build:
     commands:
       - echo "🧹 Nettoyage de sécurité..."
-      - rm fastlane/env.secret
       - rm /tmp/upload-keystore.jks
 
 artifacts:
   files:
-    - app/build/outputs/apk/release/*.apk
-    - app/build/outputs/bundle/release/*.aab
+    # Assurez-vous que Fastlane output bien ici
+    - build/app/outputs/flutter-apk/app-*-release.apk
   discard-paths: yes
