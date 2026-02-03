@@ -74,7 +74,7 @@ phases:
       # Remplacez 105580758468 par votre ID de compte si nécessaire
       - export CODEARTIFACT_AUTH_TOKEN=$(aws codeartifact get-authorization-token --domain ippon-mobile --domain-owner 105580758468 --region eu-central-1 --query authorizationToken --output text)
       
-      - echo "🚀 Lancement de Fastlane..."
+      - echo "🚀 Lancement de Fastlane...."
       # IMPORTANT : On ré-exporte le PATH et ANDROID_HOME car on change de phase (nouveau shell)
       - export ANDROID_HOME="/usr/local/android-sdk-manual"
       - export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
