@@ -37,19 +37,26 @@ env:
 
 phases:
   install:
-    runtime-versions:
-      java: corretto17
-      android: 34
-      ruby: 3.2
     commands:
       - echo "📦 Installation des dépendances..."
       - gem install bundler
       - bundle config set --local path 'vendor/bundle'
       - bundle install --jobs 4 --retry 3
+      # NE METTEZ RIEN D'AUTRE ICI (pas de 'aws codeartifact login')
+
+  pre_build:
+    commands:
+      # ... (votre code pour .env et keystore reste ici) ...
+
+  build:
+    commands:
+      - echo "🔑 Récupération du token CodeArtifact..."
+      # On force la région eu-central-1 car votre domaine est à Francfort
+      - export CODEARTIFACT_AUTH_TOKEN=$(aws codeartifact get-authorization-token --domain ippon-mobile --domain-owner 105580758468 --region eu-central-1 --query authorizationToken --output text)
       
-      # Connexion à CodeArtifact pour que Gradle puisse télécharger les libs
-      - echo "🔑 Login CodeArtifact..."
-      - aws codeartifact login --tool gradle --domain mon-domaine --repository android-libs
+      - echo "🚀 Lancement de Fastlane..."
+      # Fastlane va lancer Gradle, qui utilisera la variable $CODEARTIFACT_AUTH_TOKEN
+      - bundle exec fastlane android build_deploy
 
   pre_build:
     commands:
@@ -69,7 +76,7 @@ phases:
     commands:
       - echo "🚀 Lancement de Fastlane..."
       # On lance la lane "android build_deploy" (adaptez le nom selon votre Fastfile)
-      - bundle exec fastlane android build_deploy
+      - bundle exec fastlane android build
 
   post_build:
     commands:
