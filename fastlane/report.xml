@@ -5,62 +5,32 @@
     
     
       
-      <testcase classname="fastlane.lanes" name="00: default_platform" time="0.000186">
+      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.00018">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="01: app_store_connect_api_key" time="0.002809">
+      <testcase classname="fastlane.lanes" name="1: flutter clean" time="3.849903">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="02: app_store_build_number" time="1.662221">
+      <testcase classname="fastlane.lanes" name="2: flutter pub get" time="1.093986">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="03: flutter clean" time="4.470471">
+      <testcase classname="fastlane.lanes" name="3: firebase_app_distribution_get_latest_release" time="0.853446">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="04: flutter pub get" time="1.09751">
+      <testcase classname="fastlane.lanes" name="4: flutter build apk --release --flavor dev --build-name=1.1.5 --build-number=15" time="14.415745">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="05: flutter analyze" time="1.527308">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="06: flutter test --no-pub" time="3.745118">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="07: increment_build_number" time="0.419285">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="08: increment_version_number" time="0.131344">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="09: flutter build ios --release --flavor dev --no-codesign" time="19.672351">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="10: gym" time="20.665282">
-        
-      </testcase>
-    
-      
-      <testcase classname="fastlane.lanes" name="11: upload_to_testflight" time="200.76705">
+      <testcase classname="fastlane.lanes" name="5: firebase_app_distribution" time="7.68368">
         
       </testcase>
     

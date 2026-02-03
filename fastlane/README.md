@@ -23,31 +23,10 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 
 
-### android deploy
+### android build_deploy
 
 ```sh
-[bundle exec] fastlane android deploy
-```
-
-
-
-----
-
-
-## iOS
-
-### ios build
-
-```sh
-[bundle exec] fastlane ios build
-```
-
-
-
-### ios deploy
-
-```sh
-[bundle exec] fastlane ios deploy
+[bundle exec] fastlane android build_deploy
 ```
 
 

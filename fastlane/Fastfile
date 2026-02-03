@@ -119,7 +119,7 @@ platform :android do
     flavor = ENV['FLAVOR'] || 'dev'
     firebase_android = ENV['FIREBASE_APP_ANDROID']
     firebase_cli_token = ENV['FIREBASE_CLI_TOKEN']
-
+    tester_group = ENV['APP_STORE_TESTER_GROUP']
     build_android(version, bump)
 
     # Chemin ajusté pour Flutter récent (parfois c'est build/app/outputs/flutter-apk/...)
@@ -130,12 +130,19 @@ platform :android do
        apk_path = "./build/app/outputs/apk/#{flavor}/release/app-#{flavor}-release.apk"
     end
 
+    # Release notes: optional but avoids API quirks; use empty string if none.
+    release_notes = ENV['RELEASE_NOTES'] || "Build #{ENV['BUILD_NAME'] || 'dev'}"
+
     firebase_app_distribution(
       app: firebase_android,
       android_artifact_type: 'APK',
       android_artifact_path: apk_path,
       firebase_cli_token: firebase_cli_token,
-      groups: "testers" # Optionnel : Ajouter un groupe de testeurs
+      # release_notes: release_notes
+      # groups: tester_group
+      # Optional: add testers. Use the group *alias* from Firebase Console (App Distribution → Testers & groups).
+      # If the alias doesn't exist, the API returns "Invalid request". Uncomment and set a valid alias:
+      # groups: "your-group-alias",
     )
 
     UI.message("✅ Successfuly deployed APK on Firebase app distribution !")

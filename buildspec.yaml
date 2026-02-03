@@ -2,12 +2,16 @@ version: 0.2
 
 env:
   shell: bash
+  # BLOC 1 : Variables simples (Texte brut, sans risque)
   variables:
     FASTLANE_ENV: "dev"
+    # On définit juste les dossiers, mais PAS le PATH ici pour éviter le bug des "deux-points"
+    ANDROID_HOME: "/usr/local/android-sdk-manual"
+    ANDROID_SDK_ROOT: "/usr/local/android-sdk-manual"
     
-  secrets-manager:
-    # --- 1. Variables pour Fastlane (Lues nativement par Ruby) ---
-    # Fastlane utilisera ENV['FLAVOR'], ENV['FIREBASE_CLI_TOKEN'], etc.
+  # BLOC 2 : Secrets (Uniquement les références AWS)
+    secrets-manager:
+    # --- Vos secrets ---
     FLAVOR: dev/secret/fastlane:FLAVOR
     SCHEME: dev/secret/fastlane:SCHEME
     FIREBASE_APP_ANDROID: dev/secret/fastlane:FIREBASE_APP_ANDROID
@@ -15,15 +19,10 @@ env:
     APP_STORE_TESTER_GROUP: dev/secret/fastlane:APP_STORE_TESTER_GROUP
     AWS_PROFILE: dev/secret/fastlane:AWS_PROFILE
     AWS_REGION: dev/secret/fastlane:AWS_REGION
-    
     FIREBASE_CLI_TOKEN: secret/env/fastlane:FIREBASE_CLI_TOKEN
-    
-    # Note: Vérifiez si vous utilisez ces clés iOS pour Android, sinon vous pouvez les retirer de ce buildspec Android
     APP_STORE_CONNECT_KEY_ID: secret/env/fastlane:APP_STORE_CONNECT_KEY_ID
     APP_STORE_CONNECT_ISSUER_ID: secret/env/fastlane:APP_STORE_CONNECT_ISSUER_ID
     APP_STORE_CONNECT_KEY_CONTENT: secret/env/fastlane:APP_STORE_CONNECT_KEY_CONTENT
-
-    # --- 2. Secrets Signature Android ---
     KEYSTORE_B64: prod/android/signing:KEYSTORE_BASE64
     KEYSTORE_PASSWORD: prod/android/signing:KEYSTORE_PASSWORD
     KEY_ALIAS: prod/android/signing:KEY_ALIAS
@@ -32,42 +31,54 @@ env:
 phases:
   install:
     commands:
+      # --- DEFINITION DU PATH (Sécurisée ici) ---
+      # On l'ajoute au début des commandes pour ne pas casser le parseur YAML
+      - export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+      
       - echo "📦 Installation des dépendances Ruby..."
       - gem install bundler
       - bundle config set --local path 'vendor/bundle'
       - bundle install --jobs 4 --retry 3
 
-      - echo "📲 Installation de Flutter (Stable)..."
-      # 1. On clone Flutter directement depuis Google
-      - git clone https://github.com/flutter/flutter.git -b stable --depth 1
+      # --- INSTALLATION MANUELLE DU SDK ANDROID ---
+      - echo "🛠️ Téléchargement des Android Command Line Tools..."
+      - mkdir -p $ANDROID_HOME/cmdline-tools
+      - curl -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+      - unzip -q cmdline-tools.zip -d $ANDROID_HOME/cmdline-tools
+      - rm cmdline-tools.zip
+      # Réorganisation obligatoire pour que sdkmanager marche
+      - mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
       
-      # 2. On ajoute Flutter au PATH pour cette session et les suivantes
-      # L'astuce : On crée un lien symbolique vers /usr/local/bin qui est déjà dans le PATH
+      - echo "🛠️ Installation des composants Android..."
+      - yes | sdkmanager --licenses --sdk_root=$ANDROID_HOME
+      - sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" --sdk_root=$ANDROID_HOME
+
+      # --- INSTALLATION FLUTTER ---
+      - echo "📲 Installation de Flutter (Stable)..."
+      - git clone https://github.com/flutter/flutter.git -b stable --depth 1
       - ln -s $(pwd)/flutter/bin/flutter /usr/local/bin/flutter
       - ln -s $(pwd)/flutter/bin/dart /usr/local/bin/dart
       
-      # 3. Vérification (et ça force le téléchargement du moteur Dart)
-      - flutter --version
-      # On accepte les licences Android pour être tranquille
+      - flutter config --android-sdk $ANDROID_HOME
       - yes | flutter doctor --android-licenses || true
       - flutter doctor
 
   pre_build:
     commands:
       - echo "🏗️ Préparation de l'environnement..."
-      
-      # On décode SEULEMENT le keystore physique car Gradle en a besoin sous forme de fichier
-      # Les autres secrets sont déjà en variables d'environnement, Fastlane les trouvera tout seul.
-      - echo $KEYSTORE_B64 | base64 --decode > /tmp/upload-keystore.jks
+      - echo "$KEYSTORE_B64" | base64 --decode > /tmp/upload-keystore.jks
 
   build:
     commands:
       - echo "🔑 Récupération du token CodeArtifact..."
-      # Récupération du token pour Gradle
+      # Remplacez 105580758468 par votre ID de compte si nécessaire
       - export CODEARTIFACT_AUTH_TOKEN=$(aws codeartifact get-authorization-token --domain ippon-mobile --domain-owner 105580758468 --region eu-central-1 --query authorizationToken --output text)
       
       - echo "🚀 Lancement de Fastlane..."
-      # On lance la lane "build_deploy" (celle définie dans votre dernier Fastfile)
+      # IMPORTANT : On ré-exporte le PATH et ANDROID_HOME car on change de phase (nouveau shell)
+      - export ANDROID_HOME="/usr/local/android-sdk-manual"
+      - export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+      
       - bundle exec fastlane android build_deploy
 
   post_build:
@@ -77,6 +88,5 @@ phases:
 
 artifacts:
   files:
-    # Assurez-vous que Fastlane output bien ici
     - build/app/outputs/flutter-apk/app-*-release.apk
   discard-paths: yes
