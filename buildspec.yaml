@@ -32,10 +32,25 @@ env:
 phases:
   install:
     commands:
-      - echo "📦 Installation des dépendances..."
+      - echo "📦 Installation des dépendances Ruby..."
       - gem install bundler
       - bundle config set --local path 'vendor/bundle'
       - bundle install --jobs 4 --retry 3
+
+      - echo "📲 Installation de Flutter (Stable)..."
+      # 1. On clone Flutter directement depuis Google
+      - git clone https://github.com/flutter/flutter.git -b stable --depth 1
+      
+      # 2. On ajoute Flutter au PATH pour cette session et les suivantes
+      # L'astuce : On crée un lien symbolique vers /usr/local/bin qui est déjà dans le PATH
+      - ln -s $(pwd)/flutter/bin/flutter /usr/local/bin/flutter
+      - ln -s $(pwd)/flutter/bin/dart /usr/local/bin/dart
+      
+      # 3. Vérification (et ça force le téléchargement du moteur Dart)
+      - flutter --version
+      # On accepte les licences Android pour être tranquille
+      - yes | flutter doctor --android-licenses || true
+      - flutter doctor
 
   pre_build:
     commands:
