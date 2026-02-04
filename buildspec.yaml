@@ -8,17 +8,23 @@ env:
     # On définit juste les dossiers, mais PAS le PATH ici pour éviter le bug des "deux-points"
     ANDROID_HOME: "/usr/local/android-sdk-manual"
     ANDROID_SDK_ROOT: "/usr/local/android-sdk-manual"
-    
+    # Mettez ici le nom de votre bucket S3 (sans s3://)
+    S3_BUCKET_NAME: "aws-mobile-releases"
+
   # BLOC 2 : Secrets (Uniquement les références AWS)
-    secrets-manager:
+  secrets-manager:
     # --- Vos secrets ---
     FLAVOR: dev/secret/fastlane:FLAVOR
     SCHEME: dev/secret/fastlane:SCHEME
     FIREBASE_APP_ANDROID: dev/secret/fastlane:FIREBASE_APP_ANDROID
     FIREBASE_APP_IOS: dev/secret/fastlane:FIREBASE_APP_IOS
     APP_STORE_TESTER_GROUP: dev/secret/fastlane:APP_STORE_TESTER_GROUP
-    AWS_PROFILE: dev/secret/fastlane:AWS_PROFILE
-    AWS_REGION: dev/secret/fastlane:AWS_REGION
+      # --- CORRECTION ICI : On renomme pour éviter le conflit système ---
+      # On l'appelle FL_AWS_REGION au lieu de AWS_REGION
+    FL_AWS_REGION: dev/secret/fastlane:AWS_REGION
+      # 
+      # AWS_PROFILE: dev/secret/fastlane:AWS_PROFILE
+      # AWS_REGION: dev/secret/fastlane:AWS_REGION
     FIREBASE_CLI_TOKEN: secret/env/fastlane:FIREBASE_CLI_TOKEN
     APP_STORE_CONNECT_KEY_ID: secret/env/fastlane:APP_STORE_CONNECT_KEY_ID
     APP_STORE_CONNECT_ISSUER_ID: secret/env/fastlane:APP_STORE_CONNECT_ISSUER_ID
@@ -27,12 +33,11 @@ env:
     KEYSTORE_PASSWORD: prod/android/signing:KEYSTORE_PASSWORD
     KEY_ALIAS: prod/android/signing:KEY_ALIAS
     KEY_PASSWORD: prod/android/signing:KEY_PASSWORD
-
+    
 phases:
   install:
     commands:
-      # --- DEFINITION DU PATH (Sécurisée ici) ---
-      # On l'ajoute au début des commandes pour ne pas casser le parseur YAML
+      # Définition du PATH
       - export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
       
       - echo "📦 Installation des dépendances Ruby..."
@@ -40,51 +45,54 @@ phases:
       - bundle config set --local path 'vendor/bundle'
       - bundle install --jobs 4 --retry 3
 
-      # --- INSTALLATION MANUELLE DU SDK ANDROID ---
-      - echo "🛠️ Téléchargement des Android Command Line Tools..."
+      # --- INSTALLATION SDK ANDROID ---
+      - echo "🛠️ Installation SDK Android..."
       - mkdir -p $ANDROID_HOME/cmdline-tools
       - curl -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
       - unzip -q cmdline-tools.zip -d $ANDROID_HOME/cmdline-tools
       - rm cmdline-tools.zip
-      # Réorganisation obligatoire pour que sdkmanager marche
       - mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-      
-      - echo "🛠️ Installation des composants Android..."
       - yes | sdkmanager --licenses --sdk_root=$ANDROID_HOME
       - sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" --sdk_root=$ANDROID_HOME
 
       # --- INSTALLATION FLUTTER ---
-      - echo "📲 Installation de Flutter (Stable)..."
+      - echo "📲 Installation de Flutter..."
       - git clone https://github.com/flutter/flutter.git -b stable --depth 1
       - ln -s $(pwd)/flutter/bin/flutter /usr/local/bin/flutter
       - ln -s $(pwd)/flutter/bin/dart /usr/local/bin/dart
-      
       - flutter config --android-sdk $ANDROID_HOME
       - yes | flutter doctor --android-licenses || true
-      - flutter doctor
 
   pre_build:
     commands:
       - echo "🏗️ Préparation de l'environnement..."
-      - echo "$KEYSTORE_B64" | base64 --decode > /tmp/upload-keystore.jks
+      
+      # --- TÉLÉCHARGEMENT S3 ---
+      - echo "📥 Téléchargement du Keystore depuis S3..."
+      # Si votre bucket est dans une autre région que CodeBuild, ajoutez --region eu-central-1 à la fin de cette ligne
+      - aws s3 cp s3://$S3_BUCKET_NAME/keystore/release-key.jks /tmp/release-key.jks --region $FL_AWS_REGION
+      
+      - ls -l /tmp/release-key.jks
 
   build:
     commands:
       - echo "🔑 Récupération du token CodeArtifact..."
-      # Remplacez 105580758468 par votre ID de compte si nécessaire
       - export CODEARTIFACT_AUTH_TOKEN=$(aws codeartifact get-authorization-token --domain ippon-mobile --domain-owner 105580758468 --region eu-central-1 --query authorizationToken --output text)
       
-      - echo "🚀 Lancement de Fastlane...."
-      # IMPORTANT : On ré-exporte le PATH et ANDROID_HOME car on change de phase (nouveau shell)
+      - echo "🚀 Lancement de Fastlane..."
+      # On restaure les variables d'environnement
       - export ANDROID_HOME="/usr/local/android-sdk-manual"
       - export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+      
+      # IMPORTANT : Si Fastlane a besoin de la région, on lui passe la bonne variable
+      - export AWS_REGION=$FL_AWS_REGION
       
       - bundle exec fastlane android build_deploy
 
   post_build:
     commands:
       - echo "🧹 Nettoyage de sécurité..."
-      - rm /tmp/upload-keystore.jks
+      - rm /tmp/release-key.jks
 
 artifacts:
   files:
