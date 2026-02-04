@@ -5,32 +5,52 @@
     
     
       
-      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.00018">
+      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.000127">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="1: flutter clean" time="3.849903">
+      <testcase classname="fastlane.lanes" name="1: app_store_connect_api_key" time="0.00117">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="2: flutter pub get" time="1.093986">
+      <testcase classname="fastlane.lanes" name="2: app_store_build_number" time="1.321413">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="3: firebase_app_distribution_get_latest_release" time="0.853446">
+      <testcase classname="fastlane.lanes" name="3: flutter clean" time="4.132499">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="4: flutter build apk --release --flavor dev --build-name=1.1.5 --build-number=15" time="14.415745">
+      <testcase classname="fastlane.lanes" name="4: flutter pub get" time="1.037963">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="5: firebase_app_distribution" time="7.68368">
+      <testcase classname="fastlane.lanes" name="5: increment_build_number" time="0.151343">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="6: increment_version_number" time="0.148616">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="7: flutter build ios --release --flavor dev --no-codesign" time="19.205416">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="8: gym" time="20.660258">
+        
+      </testcase>
+    
+      
+      <testcase classname="fastlane.lanes" name="9: upload_to_testflight" time="198.813617">
         
       </testcase>
     
