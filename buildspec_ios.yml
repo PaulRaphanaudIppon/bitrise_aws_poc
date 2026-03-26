@@ -26,10 +26,6 @@ phases:
   install:
     commands:
       - echo "Setting up Flutter + Ruby dependencies"
-      - export LANG=en_US.UTF-8
-      - export LC_ALL=en_US.UTF-8
-      - echo 'export LANG=en_US.UTF-8' >> "$BASH_ENV"
-      - echo 'export LC_ALL=en_US.UTF-8' >> "$BASH_ENV"
       - |
         if ! command -v flutter >/dev/null 2>&1; then
           git clone https://github.com/flutter/flutter.git -b stable "$HOME/flutter"
