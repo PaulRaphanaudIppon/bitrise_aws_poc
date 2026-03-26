@@ -1,0 +1,65 @@
+version: 0.2
+
+env:
+  shell: bash
+  variables:
+    # Non-sensitive build settings
+    FASTLANE_ENV: "dev"
+    TARGET: "app_distrib" # app_distrib | app_store_connect
+    BUMP: "patch" # patch | minor | major
+    AWS_REGION: "eu-west-1"
+    MATCH_S3_BUCKET: "flutter-aws-match"
+  secrets-manager:
+    # Shared fastlane app/env values
+    FLAVOR: dev/secret/fastlane:FLAVOR
+    SCHEME: dev/secret/fastlane:SCHEME
+    FIREBASE_APP_IOS: dev/secret/fastlane:FIREBASE_APP_IOS
+    APP_STORE_TESTER_GROUP: dev/secret/fastlane:APP_STORE_TESTER_GROUP
+
+    # iOS deploy credentials
+    FIREBASE_CLI_TOKEN: secret/env/fastlane:FIREBASE_CLI_TOKEN
+    APP_STORE_CONNECT_KEY_ID: secret/env/fastlane:APP_STORE_CONNECT_KEY_ID
+    APP_STORE_CONNECT_ISSUER_ID: secret/env/fastlane:APP_STORE_CONNECT_ISSUER_ID
+    APP_STORE_CONNECT_KEY_CONTENT: secret/env/fastlane:APP_STORE_CONNECT_KEY_CONTENT
+
+phases:
+  install:
+    commands:
+      - echo "Setting up Flutter + Ruby dependencies"
+      - export LANG=en_US.UTF-8
+      - export LC_ALL=en_US.UTF-8
+      - echo 'export LANG=en_US.UTF-8' >> "$BASH_ENV"
+      - echo 'export LC_ALL=en_US.UTF-8' >> "$BASH_ENV"
+      - |
+        if ! command -v flutter >/dev/null 2>&1; then
+          git clone https://github.com/flutter/flutter.git -b stable "$HOME/flutter"
+          echo 'export PATH=$HOME/flutter/bin:$PATH' >> "$BASH_ENV"
+          export PATH="$HOME/flutter/bin:$PATH"
+        fi
+      - flutter --version
+      - ruby --version
+      - bundle config set path vendor/bundle
+      - bundle install
+      - flutter pub get
+
+  build:
+    commands:
+      - echo "Running Fastlane iOS deployment lane"
+      - cd fastlane
+      - bundle exec fastlane ios deploy target:${TARGET} bump:${BUMP} --env ${FASTLANE_ENV}
+
+  post_build:
+    commands:
+      - echo "Listing generated IPA files"
+      - ls -lah ../build/ios/ipa || true
+
+artifacts:
+  files:
+    - build/ios/ipa/*.ipa
+  discard-paths: yes
+
+cache:
+  paths:
+    - vendor/bundle/**/*
+    - /root/.pub-cache/**/*
+    - ios/Pods/**/*
