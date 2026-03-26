@@ -7,8 +7,9 @@ env:
     FASTLANE_ENV: "dev"
     TARGET: "app_distrib" # app_distrib | app_store_connect
     BUMP: "patch" # patch | minor | major
-    AWS_REGION: "eu-west-1"
     MATCH_S3_BUCKET: "flutter-aws-match"
+    # Avoid shadowing system AWS_REGION if you also inject AWS_REGION via Secrets Manager
+    FL_AWS_REGION: "eu-west-1"
   secrets-manager:
     # Shared fastlane app/env values
     FLAVOR: dev/secret/fastlane:FLAVOR
@@ -21,33 +22,50 @@ env:
     APP_STORE_CONNECT_KEY_ID: secret/env/fastlane:APP_STORE_CONNECT_KEY_ID
     APP_STORE_CONNECT_ISSUER_ID: secret/env/fastlane:APP_STORE_CONNECT_ISSUER_ID
     APP_STORE_CONNECT_KEY_CONTENT: secret/env/fastlane:APP_STORE_CONNECT_KEY_CONTENT
+    # Same pattern as your Android buildspec to avoid system conflicts
+    FL_AWS_REGION: dev/secret/fastlane:AWS_REGION
 
 phases:
   install:
     commands:
-      - echo "Setting up Flutter + Ruby dependencies"
+      - echo "📦 Installation des dépendances Ruby..."
+      - gem install bundler
+      - bundle config set --local path 'vendor/bundle'
+      - bundle install --jobs 4 --retry 3
+
+      - echo "📲 Installation de Flutter..."
+      - export LANG=en_US.UTF-8
+      - export LC_ALL=en_US.UTF-8
       - |
         if ! command -v flutter >/dev/null 2>&1; then
-          git clone https://github.com/flutter/flutter.git -b stable "$HOME/flutter"
-          echo 'export PATH=$HOME/flutter/bin:$PATH' >> "$BASH_ENV"
-          export PATH="$HOME/flutter/bin:$PATH"
+          rm -rf "$HOME/flutter" || true
+          git clone https://github.com/flutter/flutter.git -b stable --depth 1 "$HOME/flutter"
+          ln -sf "$HOME/flutter/bin/flutter" /usr/local/bin/flutter
+          ln -sf "$HOME/flutter/bin/dart" /usr/local/bin/dart
         fi
       - flutter --version
       - ruby --version
-      - bundle config set path vendor/bundle
-      - bundle install
       - flutter pub get
+
+  pre_build:
+    commands:
+      - echo "🏗️ Préparation de l'environnement iOS..."
+      - export AWS_REGION="${FL_AWS_REGION}"
+      - echo "Using AWS_REGION=$AWS_REGION"
 
   build:
     commands:
-      - echo "Running Fastlane iOS deployment lane"
-      - cd fastlane
+      - echo "🚀 Lancement de Fastlane iOS..."
+      - export AWS_REGION="${FL_AWS_REGION}"
+      # CodeBuild Ruby image + fastlane versions can occasionally break fastlane's update check.
+      # Skipping it prevents Fastlane from touching FastlaneCore::UpdateChecker.
+      - export FASTLANE_SKIP_UPDATE_CHECK=1
       - bundle exec fastlane ios deploy target:${TARGET} bump:${BUMP} --env ${FASTLANE_ENV}
 
   post_build:
     commands:
-      - echo "Listing generated IPA files"
-      - ls -lah ../build/ios/ipa || true
+      - echo "🧹 Listing generated IPA files"
+      - ls -lah build/ios/ipa || true
 
 artifacts:
   files:
